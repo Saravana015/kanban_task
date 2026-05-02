@@ -1,0 +1,73 @@
+{
+  "columns": [
+    {
+      "id": "todo",
+      "name": "Todo",
+      "tasks": [
+        {
+          "id": 1773985340279,
+          "title": "PRACTICALS",
+          "description": "To complete all the practical works",
+          "date": "2026-03-23",
+          "priority": "High",
+          "status": "todo",
+          "expanded": true
+        },
+        {
+          "id": 1774044709999,
+          "title": "Placement",
+          "description": "to train for placement",
+          "date": "2026-04-21",
+          "priority": "High",
+          "status": "todo",
+          "expanded": false
+        }
+      ]
+    },
+    {
+      "id": "inprogress",
+      "name": "In Progress",
+      "tasks": [
+        {
+          "id": 1773916966975,
+          "title": "KAAR",
+          "description": "To prepare for the Kaar company placements",
+          "date": "2026-04-08",
+          "priority": "High",
+          "status": "inprogress",
+          "expanded": false
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "tasks": [
+        {
+          "id": 1773985287956,
+          "title": "GYM",
+          "description": "To train back and biceps",
+          "date": "2026-03-20",
+          "priority": "Low",
+          "status": "done",
+          "expanded": true
+        },
+        {
+          "id": 1773985404765,
+          "title": "INTRENSHIP",
+          "description": "To complete the documentation process of Springboard",
+          "date": "2026-03-22",
+          "priority": "High",
+          "status": "done",
+          "expanded": false
+        }
+      ]
+    },
+    {
+      "id": "1777698658002",
+      "name": "gommal",
+      "tasks": []
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

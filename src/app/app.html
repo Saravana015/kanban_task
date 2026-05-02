@@ -1,85 +1,461 @@
-<header class="topbar">
-  <h2>Kanban Task Manager</h2>
-  <button class="signin">Sign In</button>
-</header>
+<div *ngIf="isLoggedIn; else authTemplate">
 
-<div class="board">
+<div class="topbar">
+  <h2>DAILY HUSTLE</h2>
 
-  <!-- TODO -->
-  <div class="column"
-       (dragover)="$event.preventDefault()"
-       (drop)="drop('todo')">
+  <div class="auth-actions">
+    <button *ngIf="!isLoggedIn" (click)="isLoginMode = true">
+      Sign In
+    </button>
 
-    <h3>Todo</h3>
+    <button *ngIf="!isLoggedIn" (click)="isLoginMode = false">
+      Sign Up
+    </button>
+    <h3>{{ user.name }}</h3>
 
-    <div class="task blue"
-         *ngFor="let task of getTasks('todo')"
-         draggable="true"
-         (dragstart)="startDrag(task)">
+   <div class="profile-container">
 
-      <div class="task-header">
-        <strong>{{task.title}}</strong>
-        <span class="edit" (click)="editTask(task)">✏️</span>
-      </div>
+  <img
+    [src]="user.photo || 'assets/default-user.png'"
+    class="avatar"
+    (click)="toggleDropdown(); $event.stopPropagation()"
+  />
+  
 
-      <div class="task-date">{{task.date}}</div>
-      <div class="priority">{{task.priority}}</div>
+  <div
+    class="profile-dropdown"
+    *ngIf="isDropdownOpen"
+    (click)="$event.stopPropagation()"
+  >
+
+    <div class="profile-header">
+       <img 
+    [src]="user.photo || 'https://via.placeholder.com/40'" 
+    class="profile-img"
+    (click)="toggleDropdown()"
+  />
+  
+      <input
+        type="text"
+        [(ngModel)]="user.name"
+        placeholder="Name"
+      />
+
+      <input
+        type="email"
+        [(ngModel)]="user.email"
+        placeholder="Email"
+      />
     </div>
 
-    <input placeholder="Task title" [(ngModel)]="newTitle">
-    <input type="date" [(ngModel)]="newDate">
+    <label>
+      Change Picture
+      <input
+        type="file"
+        hidden
+        accept="image/*"
+        (change)="onImageSelected($event)"
+      />
+    </label>
+
+    <button (click)="saveProfile()">Save</button>
+    <button (click)="logout()">Logout</button>
+
+  </div>
+</div>
+  </div>
+</div>
+
+
+<div class="toolbar">
+
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input
+      type="text"
+      placeholder="Search tasks..."
+      [(ngModel)]="searchText"
+    />
+  </div>
+
+  <div class="toolbar-actions">
+
+    <button class="add-column-btn" (click)="openAddColumnModal()">
+      + Add Column
+    </button>
+
+    <button class="filter-btn" (click)="toggleFilter()">
+      ⚙ Filter
+    </button>
+
+  </div>
+
+</div>
+
+
+
+
+<div class="dashboard">
+
+  <!-- Total Tasks (NO progress bar) -->
+  <div class="dash-card total">
+    <h4>Total Tasks</h4>
+    <p class="dash-value">{{ getTotalTasks() }}</p>
+  </div>
+
+  <!-- Todo -->
+  <div class="dash-card todo">
+    <span class="live-dot"></span>
+    <h4>Todo</h4>
+    <p class="dash-value">{{ getTasksByColumn('Todo') }}</p>
+
+    <div class="mini-progress">
+      <div class="mini-fill todo-fill"
+           [style.width.%]="getColumnPercentage('Todo')">
+      </div>
+    </div>
+  </div>
+
+  <!-- In Progress -->
+  <div class="dash-card progress">
+    <span class="live-dot"></span>
+    <h4>In Progress</h4>
+    <p class="dash-value">{{ getTasksByColumn('In Progress') }}</p>
+
+    <div class="mini-progress">
+      <div class="mini-fill progress-fill"
+           [style.width.%]="getColumnPercentage('In Progress')">
+      </div>
+    </div>
+  </div>
+
+  <!-- Done -->
+  <div class="dash-card done">
+    <span class="live-dot green"></span>
+    <h4>Done</h4>
+    <p class="dash-value">{{ getTasksByColumn('Done') }}</p>
+
+    <div class="mini-progress">
+      <div class="mini-fill done-fill"
+           [style.width.%]="getColumnPercentage('Done')">
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion -->
+  <div class="dash-card completion">
+    <span class="live-dot green"></span>
+    <h4>Completion</h4>
+    <p class="dash-value">{{ getCompletionPercentage() }}%</p>
+
+    <div class="mini-progress">
+      <div class="mini-fill completion-fill"
+           [style.width.%]="getCompletionPercentage()">
+      </div>
+    </div>
+  </div>
+<div *ngIf="showFilter" class="filter-panel">
+
+  <label>Priority</label>
+
+  <select [(ngModel)]="filterPriority">
+    <option value="all">All</option>
+    <option value="High">High</option>
+    <option value="Medium">Medium</option>
+    <option value="Low">Low</option>
+  </select>
+
+  <label>Due Date</label>
+
+  <select [(ngModel)]="filterDate">
+    <option value="all">All</option>
+    <option value="today">Due Today</option>
+    <option value="overdue">Overdue</option>
+  </select>
+
+
+
+</div>
+</div>
+
+
+<div class="board" *ngIf="columns && columns.length > 0">
+
+  
+
+  <!-- Dynamic Columns -->
+  <div
+  class="column"
+  [ngClass]="'column-' + i"
+  *ngFor="let column of columns; let i = index"
+  cdkDropList
+  [id]="column.id"
+  [cdkDropListData]="column.tasks"
+  [cdkDropListConnectedTo]="getConnectedLists()"
+  (cdkDropListDropped)="onDrop($event)"
+>
+
+    <div class="column-header">
+      <h3>{{ column.name }}
+  <span class="progress-percent">
+    ({{ getColumnProgress(column) }}%)
+  </span>
+</h3>
+      <button class="delete-column" (click)="openDeleteColumnModal(column); $event.stopPropagation()">✖</button>
+    </div>
+
+    <div class="progress-bar">
+  <div 
+    class="progress-fill"
+    [style.width.%]="getColumnProgress(column)">
+  </div>
+</div>
+
+    <div
+      class="task"
+      *ngFor="let task of filterTasks(column.tasks)"
+      cdkDrag
+      (click)="toggletask(task)"
+      [ngClass]="{
+        'prio-high': task.priority === 'High',
+        'prio-medium': task.priority === 'Medium',
+        'prio-low': task.priority === 'Low'
+      }">
+
+      <div class="task-header">
+        <strong>{{ task.title }}</strong>
+        <span>
+          <span class="edit" (click)="openEditModal(task); $event.stopPropagation()">✏</span>
+          <span class="delete" (click)="openDeleteModal(task); $event.stopPropagation()">🗑</span>
+        </span>
+      </div>
+
+      <div class="task-date">
+        {{ task.date }}
+      </div>
+
+      <div class="task-desc" *ngIf="task.expanded">
+        {{ task.description }}
+      </div>
+
+      <span class="priority">{{ task.priority }}</span>
+    </div>
+
+    <button
+  *ngIf="column.id === 'todo'"
+  class="add-btn"
+  (click)="openAddModal(column.id)">
+  + Add Task
+</button>
+
+  </div>
+
+  <!-- Add Column Button -->
+  
+
+</div>
+
+
+<!-- Add Task Modal -->
+<div class="modal-backdrop" *ngIf="showAddModal">
+  <div class="modal">
+
+    <h3>Add Task</h3>
+
+    <input
+      type="text"
+      [(ngModel)]="newTitle"
+      placeholder="Task Title"
+    />
+
+    <textarea
+      [(ngModel)]="newDescription"
+      placeholder="Task Description">
+    </textarea>
+
+    <input
+      type="date"
+      [(ngModel)]="newDate"
+    />
 
     <select [(ngModel)]="newPriority">
-      <option>Easy</option>
+      <option value="Low">Low</option>
+      <option value="Medium">Medium</option>
+      <option value="High">High</option>
+    </select>
+
+    <div class="modal-buttons">
+      <button (click)="addTask()">Add</button>
+      <button (click)="closeAddModal()">Cancel</button>
+    </div>
+
+  </div>
+</div>
+<!-- Add column Modal -->
+<div class="modal-backdrop" *ngIf="showAddColumnModal">
+  <div class="modal">
+    <h3>Add Column</h3>
+
+    <input
+      type="text"
+      [(ngModel)]="newColumnName"
+      placeholder="Column Name"
+    />
+
+    <div class="modal-buttons">
+      <button (click)="addColumn()">Add</button>
+      <button (click)="showAddColumnModal = false">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- delete column Modal -->
+ <div class="modal-backdrop" *ngIf="showDeleteColumnModal">
+  <div class="modal">
+    <h3>Delete Column</h3>
+    <p>Are you sure you want to delete this column?</p>
+
+    <div class="modal-buttons">
+      <button (click)="cancelDeleteColumn()">Cancel</button>
+      <button class="delete" (click)="confirmDeleteColumn()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Task Modal -->
+ <div class="modal-backdrop" *ngIf="showEditModal">
+  <div class="modal">
+    <h3>Edit Task</h3>
+
+    <input type="text" [(ngModel)]="taskToEdit!.title" />
+    <textarea [(ngModel)]="taskToEdit!.description"></textarea>
+    <input type="date" [(ngModel)]="taskToEdit!.date" />
+
+    <select [(ngModel)]="taskToEdit!.priority">
+      <option>Low</option>
       <option>Medium</option>
       <option>High</option>
     </select>
 
-    <button class="add-btn" (click)="addTask()">Add Task</button>
-  </div>
-
-  <!-- IN PROGRESS -->
-  <div class="column"
-       (dragover)="$event.preventDefault()"
-       (drop)="drop('progress')">
-
-    <h3>In Progress</h3>
-
-    <div class="task pink"
-         *ngFor="let task of getTasks('progress')"
-         draggable="true"
-         (dragstart)="startDrag(task)">
-
-      <div class="task-header">
-        <strong>{{task.title}}</strong>
-        <span class="edit" (click)="editTask(task)">✏️</span>
-      </div>
-
-      <div class="task-date">{{task.date}}</div>
-      <div class="priority">{{task.priority}}</div>
+    <div class="modal-buttons">
+      <button (click)="showEditModal = false">Cancel</button>
+      <button (click)="updateTask()">Save</button>
     </div>
   </div>
+</div>
 
-  <!-- DONE -->
-  <div class="column"
-       (dragover)="$event.preventDefault()"
-       (drop)="drop('done')">
+<!-- Delete Task Modal -->
+ <div class="modal-backdrop" *ngIf="showDeleteModal">
+  <div class="modal">
+    <h3>Delete Task</h3>
+    <p>Are you sure you want to delete this task?</p>
 
-    <h3>Done</h3>
-
-    <div class="task green"
-         *ngFor="let task of getTasks('done')"
-         draggable="true"
-         (dragstart)="startDrag(task)">
-
-      <div class="task-header">
-        <strong>{{task.title}}</strong>
-        <span class="edit" (click)="editTask(task)">✏️</span>
-      </div>
-
-      <div class="task-date">{{task.date}}</div>
-      <div class="priority">{{task.priority}}</div>
+    <div class="modal-buttons">
+      <button (click)="cancelDelete()">Cancel</button>
+      <button class="delete" (click)="confirmDelete()">Delete</button>
     </div>
+  </div>
+</div>
+
+</div>
+
+<ng-template #authTemplate>
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>{{ isLoginMode ? 'Sign In' : 'Sign Up' }}</h2>
+
+      <input *ngIf="!isLoginMode"
+        type="text"
+        placeholder="Full Name"
+        [(ngModel)]="authName"
+      />
+
+      <input
+        type="email"
+        placeholder="Email"
+        [(ngModel)]="authEmail"
+      />
+
+      
+
+      <input
+        type="password"
+        placeholder="Password"
+        [(ngModel)]="authPassword"
+      />
+
+      <input *ngIf="!isLoginMode"
+        type="password"
+        placeholder="Confirm Password"
+        [(ngModel)]="authConfirmPassword"
+      />
+
+      <p class="auth-error" *ngIf="authError">
+        {{ authError }}
+      </p>
+
+      <button (click)="isLoginMode ? signIn() : signUp()">
+        {{ isLoginMode ? 'Login' : 'Create Account' }}
+      </button>
+
+      <p class="switch-text">
+        {{ isLoginMode ? "Don't have an account?" : "Already have an account?" }}
+        <span (click)="toggleAuthMode()">
+          {{ isLoginMode ? 'Sign Up' : 'Sign In' }}
+        </span>
+      </p>
+    </div>
+  </div>
+</ng-template>
+
+<!-- Toast Notifications -->
+<div class="toast-container">
+  <div 
+    *ngFor="let toast of toasts"
+    class="toast"
+    [ngClass]="toast.type"
+  >
+    {{ toast.message }}
+  </div>
+</div>
+
+<div *ngIf="showProfileModal" class="modal-backdrop">
+
+  <div class="modal">
+
+    <h3>Edit Profile</h3>
+
+    <input
+      type="text"
+      placeholder="Name"
+      [(ngModel)]="user.name"
+    />
+
+    <input
+      type="email"
+      placeholder="Email"
+      [(ngModel)]="user.email"
+    />
+
+    <input
+      type="text"
+      placeholder="Photo URL"
+      [(ngModel)]="user.photo"
+    />
+
+    <div class="modal-buttons">
+
+      <button (click)="saveProfile()">
+        Save
+      </button>
+
+      <button (click)="closeProfile()">
+        Cancel
+      </button>
+
+    </div>
+
   </div>
 
 </div>
+

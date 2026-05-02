@@ -1,1 +1,32 @@
 /* You can add global styles to this file, and also import other style files */
+ .main-container {
+width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f6fa;
+}
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: radial-gradient(circle at top left, #0f2a28, #021715);
+  color: #6e7680;
+  min-height: 100vh;
+}
+
+* {
+  transition: all 0.25s ease-in-out;
+}
+
+app-root{
+  display:block;
+  min-height:100vh;
+  background:transparent;
+}
+
+.board{
+  padding-bottom:40px;
+}
+.column{
+  backdrop-filter: blur(6px);
+}
